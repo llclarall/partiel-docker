@@ -1,0 +1,35 @@
+# Environment
+.env
+
+# Database
+resaweb/
+
+
+# Fichiers d'OS
+.DS_Store
+Thumbs.db
+
+# Database
+*.sql
+!*.example.sql
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Logs
+*.log
+npm-debug.log*
+
+# Build/Cache
+node_modules/
+vendor/
+__pycache__/
+.cache/
+
+# Docker
+docker-compose.override.yml
+

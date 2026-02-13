@@ -1,0 +1,81 @@
+
+services:
+  # REVERSE PROXY
+  proxy:
+    image: nginx:alpine
+    ports:
+      - "80:80"
+    volumes:
+      - ./proxy/default.conf:/etc/nginx/conf.d/default.conf:ro
+    networks:
+      - net-front
+
+  # NEXTCLOUD STACK
+  db-nextcloud:
+    image: mariadb:10.11
+    command: --transaction-isolation=READ-COMMITTED --binlog-format=ROW
+    env_file: .env
+    volumes:
+      - nextcloud_db:/var/lib/mysql
+    networks:
+      - net-nextcloud
+
+  nextcloud:
+    image: nextcloud:latest
+    depends_on:
+      - db-nextcloud
+    env_file: .env
+    networks:
+      - net-nextcloud
+      - net-front
+    volumes:
+      - nextcloud_data:/var/www/html
+
+  onlyoffice: 
+    image: onlyoffice/documentserver:latest
+    container_name: onlyoffice-server 
+    networks:
+      - net-nextcloud
+
+  whiteboard:
+    image: spacedeck/spacedeck-open:latest
+    environment:
+      - NODE_ENV=production
+      - SPACEDECK_API_KEY=mon_secret_tres_prive
+    networks:
+      - net-nextcloud
+      - net-front
+    restart: always 
+
+  # RESAWEB STACK (Projet Perso)
+  db-resaweb:
+    image: mysql:8.0
+    env_file: .env
+    environment:
+      MYSQL_ROOT_PASSWORD: ${RESAD_DB_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${RESA_DB_NAME}
+      MYSQL_USER: ${RESA_DB_USER}
+      MYSQL_PASSWORD: ${RESA_DB_PASS}
+    volumes:
+      - resaweb_db:/var/lib/mysql
+      - ./resaweb/moubarak_hommade_hommous.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - net-resaweb
+
+  resaweb:
+    build: ./resaweb
+    depends_on:
+      - db-resaweb
+    networks:
+      - net-resaweb
+      - net-front
+
+networks:
+  net-front:      # Réseau exposé au proxy
+  net-nextcloud:  # Isolation Nextcloud
+  net-resaweb:    # Isolation ResaWeb
+
+volumes:
+  nextcloud_db:
+  resaweb_db:
+  nextcloud_data:
